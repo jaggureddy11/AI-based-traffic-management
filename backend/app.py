@@ -7,6 +7,18 @@ from algo import optimize_traffic
 app = Flask(__name__)
 CORS(app)
 
+@app.route('/', methods=['GET'])
+def root():
+    return jsonify({
+        'status': 'ok',
+        'message': 'AI Traffic Management backend is running',
+        'upload_endpoint': 'POST /upload (multipart/form-data, field name: videos x4)'
+    })
+
+@app.route('/health', methods=['GET'])
+def health():
+    return jsonify({'status': 'healthy'})
+
 @app.route('/upload', methods=['POST'])
 def upload_files():
     files = request.files.getlist('videos')

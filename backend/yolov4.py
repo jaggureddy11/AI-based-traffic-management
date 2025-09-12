@@ -3,6 +3,7 @@ import time
 from collections import deque
 import numpy as np
 from scipy.signal import find_peaks
+import os
 
 def detect_cars(video_file):
     # Set thresholds
@@ -13,17 +14,34 @@ def detect_cars(video_file):
     COLORS = [(0, 255, 0), (0, 0, 255), (255, 0, 0), 
               (255, 255, 0), (255, 0, 255), (0, 255, 255)]
 
+    # Resolve paths relative to this file
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    classes_path = os.path.join(base_dir, 'classes.txt')
+    weights_path = os.path.join(base_dir, 'yolov4-tiny.weights')
+    cfg_path = os.path.join(base_dir, 'yolov4-tiny.cfg')
+
     # Load class names from file
     class_name = []
-    with open('classes.txt', 'r') as f:
+    with open(classes_path, 'r') as f:
         class_name = [cname.strip() for cname in f.readlines()]
 
     # Load the network
-    net = cv.dnn.readNet('yolov4-tiny.weights', 'yolov4-tiny.cfg')
+    net = cv.dnn.readNet(weights_path, cfg_path)
 
-    # Set preferable backend and target
-    net.setPreferableBackend(cv.dnn.DNN_BACKEND_CUDA)
-    net.setPreferableTarget(cv.dnn.DNN_TARGET_CUDA_FP16)
+    # Set preferable backend and target with safe CPU fallback
+    cuda_available = False
+    try:
+        # On some builds this attribute may not exist
+        cuda_available = hasattr(cv, 'cuda') and cv.cuda.getCudaEnabledDeviceCount() > 0
+    except Exception:
+        cuda_available = False
+
+    if cuda_available:
+        net.setPreferableBackend(cv.dnn.DNN_BACKEND_CUDA)
+        net.setPreferableTarget(cv.dnn.DNN_TARGET_CUDA)
+    else:
+        net.setPreferableBackend(cv.dnn.DNN_BACKEND_OPENCV)
+        net.setPreferableTarget(cv.dnn.DNN_TARGET_CPU)
 
     # Initialize the detection model
     model = cv.dnn_DetectionModel(net)
@@ -34,9 +52,8 @@ def detect_cars(video_file):
     starting_time = time.time()
     frame_counter = 0
 
-    # Create a named window and set it to full screen
-    cv.namedWindow('frame', cv.WINDOW_NORMAL)
-    cv.setWindowProperty('frame', cv.WND_PROP_FULLSCREEN, cv.WINDOW_FULLSCREEN)
+    # Run headless in server mode (no GUI windows)
+    show_window = False
 
     # To keep track of car counts and timestamps
     car_counts = deque()  # Store (timestamp, car_count) tuples
@@ -92,15 +109,17 @@ def detect_cars(video_file):
         cv.putText(frame, f'Mean Peak Cars : {mean_peak_value:.2f}', (20, 80), 
                    cv.FONT_HERSHEY_COMPLEX, 0.7, (0, 255, 255), 2)
 
-        # Display the frame
-        cv.imshow('frame', frame)
-        key = cv.waitKey(1)
-        if key == ord('q'):
-            break
+        # Optionally display the frame when running locally
+        if show_window:
+            cv.imshow('frame', frame)
+            key = cv.waitKey(1)
+            if key == ord('q'):
+                break
 
     # Release the video capture and close windows
     cap.release()
-    cv.destroyAllWindows()
+    if show_window:
+        cv.destroyAllWindows()
 
     # Return the mean of the peak values
     return mean_peak_value

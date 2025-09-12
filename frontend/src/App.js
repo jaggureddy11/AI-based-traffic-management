@@ -1,95 +1,145 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import axios from 'axios';
 import './styles.css';
+import Navbar from './components/Navbar.jsx';
+import Hero from './components/Hero.jsx';
+import UploadPanel from './components/UploadPanel.jsx';
+import ResultPanel from './components/ResultPanel.jsx';
+import Footer from './components/Footer.jsx';
+import LoadingOverlay from './components/LoadingOverlay.jsx';
+import TopProgress from './components/TopProgress.jsx';
+import FourWayIntersection from './components/FourWayIntersection.jsx';
 
 function App() {
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [theme, setTheme] = useState(() => (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  const [toasts, setToasts] = useState([]);
+  const [progress, setProgress] = useState(0);
+  const apiBase = useMemo(() => localStorage.getItem('apiBase') || process.env.REACT_APP_API_BASE || 'http://localhost:5000', []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  // Settings removed: apiBase is read-only from env/localStorage
+
+  const pushToast = (text) => {
+    const id = Date.now();
+    setToasts(t => [...t, { id, text }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3000);
+  };
+
+  const validateFiles = (files) => {
+    const maxSizeMb = 200;
+    for (const f of files) {
+      const typeOk = f.type.startsWith('video/');
+      const sizeOk = f.size <= maxSizeMb * 1024 * 1024;
+      if (!typeOk) return `Unsupported type: ${f.name}`;
+      if (!sizeOk) return `File too large (> ${maxSizeMb}MB): ${f.name}`;
+    }
+    return null;
+  };
 
   const handleFileChange = (e) => {
-    // Convert FileList to array and set to state
-    setSelectedFiles(Array.from(e.target.files));
+    const files = Array.from(e.target.files);
+    const err = validateFiles(files);
+    if (err) { pushToast(err); setError(err); return; }
+    setSelectedFiles(files);
+    setError(null);
   };
 
   const handleSubmit = async (e) => {
-    setLoading(true);
     e.preventDefault();
-    // Ensure exactly 4 files are selected
+    setError(null);
+    setResult(null);
     if (selectedFiles.length !== 4) {
-      alert('Please upload exactly 4 videos.');
+      const msg = 'Please upload exactly 4 videos.';
+      setError(msg);
+      pushToast(msg);
       return;
     }
+    const err = validateFiles(selectedFiles);
+    if (err) { setError(err); pushToast(err); return; }
 
+    setLoading(true);
+    setProgress(0);
     const formData = new FormData();
-    // Append all selected files to FormData
     selectedFiles.forEach(file => formData.append('videos', file));
-
     try {
-      const response = await axios.post('http://localhost:5000/upload', formData, {
+      const response = await axios.post(`${apiBase}/upload`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: (pe) => {
+          if (!pe.total) return;
+          const pct = Math.round((pe.loaded * 100) / pe.total);
+          setProgress(pct);
+        },
       });
       setResult(response.data);
-      console.log(response);
+      pushToast('Optimization complete.');
+    } catch (err) {
+      const msg = 'Upload failed. Check API base and backend status.';
+      setError(msg);
+      pushToast(msg);
+    } finally {
       setLoading(false);
-    } catch (error) {
-      console.error('Error uploading files:', error);
-      setLoading(false);
+      setProgress(0);
     }
   };
 
-  return (
-    <div className="App">
-      <h1>🚗 AI Based Traffic Management</h1>
-      <hr/>
+  const onToggleTheme = () => setTheme(t => (t === 'dark' ? 'light' : 'dark'));
 
-      <div className='main-container'>
-        <div className='left'>
-          <section id="hero" className="hero">
-            <h2>🚦 Optimize Traffic Flow with AI 🤖</h2>
-            <p>Enhance your city's traffic management with our smart adaptive system. Our technology optimizes traffic light timings based on real-time data to reduce congestion and improve traffic flow.</p>
-          </section>
-          <section id="upload" className="upload">
-            <h2>📹 Upload Your Traffic Videos</h2>
-            <p>Select 4 videos showing different roads at an intersection. Our system will analyze these videos to provide optimized traffic light timings for smoother traffic flow.</p>
+  return (
+    <div className="app fade-in">
+      <TopProgress active={loading} />
+      <Navbar theme={theme} onToggleTheme={onToggleTheme} />
+      <main className="container">
+        <div className="slide-up"><Hero /></div>
+        <div className="grid-2 slide-up">
+          <section id="upload" className="card">
+            <h2>Upload 4 Directional Videos</h2>
+            <p>Choose exactly four clips representing North, South, West, East.</p>
             <form onSubmit={handleSubmit}>
-              <input 
-                type="file" 
-                multiple 
-                accept="video/*" 
-                onChange={handleFileChange} 
-              />
-              <br/>
-              <button type="submit">Run Model</button>
+              <input type="file" multiple accept="video/*" onChange={handleFileChange} />
+              {selectedFiles?.length > 0 && (
+                <ul className="files">
+                  {selectedFiles.map((f, idx) => <li key={idx}>{f.name}</li>)}
+                </ul>
+              )}
+              <div className="muted">{selectedFiles?.length || 0} files selected</div>
+              {loading && <div className="muted">Uploading… {progress}%</div>}
+              <button type="submit" disabled={loading || selectedFiles.length !== 4}>{loading ? 'Processing…' : 'Run Optimization'}</button>
             </form>
           </section>
+          <section className="card">
+            <h2>Results</h2>
+            {loading && (
+              <div className="grid">
+                <div className="skeleton" />
+                <div className="skeleton" />
+                <div className="skeleton" />
+                <div className="skeleton" />
+              </div>
+            )}
+            {!loading && (
+              <>
+                <ResultPanel result={result} loading={loading} error={error} />
+                <div style={{ marginTop: 12 }}>
+                  <FourWayIntersection times={result} />
+                </div>
+              </>
+            )}
+          </section>
         </div>
-
-        <section id="result" className="result">
-          {!loading && !result && (
-            <p className='placeholder'>Optimization results will show here <br/><span>🚦🚦🚦🚦</span></p>
-          )}
-          {loading && <p className='loader'>Processing videos, it may take a few minutes...</p>}
-          {result && !result.error && (
-            <>
-              <h2>✅ Optimization Results</h2>
-              <p>Your traffic light timings have been optimized. Here are the recommended green times for each direction:</p>
-              <ul>
-                <li>🚦 North: <span id="north-time">{result.north}</span> seconds</li>
-                <li>🚦 South: <span id="south-time">{result.south}</span> seconds</li>
-                <li>🚦 West: <span id="west-time">{result.west}</span> seconds</li>
-                <li>🚦 East: <span id="east-time">{result.east}</span> seconds</li>
-              </ul>
-            </>
-          )}
-        </section>
-        {result && result.error && (
-          <div>
-            <h2>Error:</h2>
-            <p>{result.error}</p>
-          </div>
-        )}
+        {/* Settings panel removed as requested */}
+      </main>
+      <Footer />
+      <div className="toast-container">
+        {toasts.map(t => <div key={t.id} className="toast">{t.text}</div>)}
       </div>
+      <LoadingOverlay active={loading} />
     </div>
   );
 }
