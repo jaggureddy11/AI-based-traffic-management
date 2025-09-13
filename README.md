@@ -1,6 +1,6 @@
 # AI-Based Traffic Management System
 
-[![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-blue)](https://github.com/jaggureddy11/AI-based-traffic-management-system)
+[![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-blue)](https://github.com/jaggureddy11/AI-based-traffic-management)
 
 An intelligent traffic management system developed for Smart India Hackathon (SIH) that uses AI and computer vision to optimize traffic signal timings at intersections. The system analyzes real-time video feeds from four directions, detects vehicles using YOLOv4, and employs a genetic algorithm to calculate optimal green light durations, reducing congestion and improving traffic flow.
 
@@ -73,8 +73,8 @@ An intelligent traffic management system developed for Smart India Hackathon (SI
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/jaggureddy11/AI-based-traffic-management-system.git
-   cd AI-based-traffic-management-system
+   git clone https://github.com/jaggureddy11/AI-based-traffic-management.git
+   cd AI-based-traffic-management
    ```
 
 2. **Backend Setup**
@@ -243,6 +243,3 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 For questions or support, please open an issue on GitHub.
 
----
-
-**Developed for Smart India Hackathon 2023**

@@ -142,6 +142,15 @@ function FourWayIntersection({ times }) {
         <div className="building building-s">🏢</div>
         <div className="building building-w">🏢</div>
         <div className="building building-e">🏢</div>
+        <div className="building building-n">🏢</div>
+        <div className="building building-s">🏢</div>
+        <div className="building building-w">🏢</div>
+        <div className="building building-e">🏢</div>🏡
+        <div className="building building-w">🏡</div>
+        <div className="building building-w">🏡</div>
+        <div className="building building-w">🏡</div>
+        <div className="building building-w">🏡</div>
+
         <div className="center-info">
           <div className="center-ring">
             {(() => {
