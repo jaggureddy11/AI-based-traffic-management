@@ -119,6 +119,11 @@ button[disabled] { opacity: 0.6; cursor: not-allowed; }
 .loading-text { margin-top: 14px; font-weight: 600; text-align: center; }
 
 .fourway__wrap { position: relative; height: 260px; background: #e5e7eb; border-radius: 12px; overflow: hidden; }
+.building { position: absolute; font-size: 24px; opacity: 0.8; }
+.building-n { top: -30px; left: 50%; transform: translateX(-50%); }
+.building-s { bottom: -30px; left: 50%; transform: translateX(-50%); }
+.building-w { left: -30px; top: 50%; transform: translateY(-50%); }
+.building-e { right: -30px; top: 50%; transform: translateY(-50%); }
 .center { position: absolute; top: 50%; left: 50%; width: 80px; height: 80px; background: #fff; border: 3px solid var(--border); border-radius: 10px; transform: translate(-50%, -50%); box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
 .center-info { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; gap: 6px; z-index: 2; }
 .center-ring { position: relative; width: 70px; height: 70px; display: grid; place-items: center; }

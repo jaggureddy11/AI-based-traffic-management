@@ -138,6 +138,10 @@ function FourWayIntersection({ times }) {
     <div className="fourway card">
       <h2>Intersection</h2>
       <div className="fourway__wrap">
+        <div className="building building-n">🏢</div>
+        <div className="building building-s">🏢</div>
+        <div className="building building-w">🏢</div>
+        <div className="building building-e">🏢</div>
         <div className="center-info">
           <div className="center-ring">
             {(() => {
